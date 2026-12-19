@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/theme/app_theme.dart';
+import '../features/import/presentation/bulk_import_screen.dart';
+import '../features/receipt/data/ocr/receipt_ocr.dart';
+import '../features/receipt/presentation/receipt_scan_screen.dart';
 import '../features/shared/services/firestore_services.dart';
 import 'about_screen.dart';
 import 'help_support_screen.dart';
@@ -95,6 +98,29 @@ class ProfileScreen extends ConsumerWidget {
           ],
 
           const SizedBox(height: 24),
+
+          // ── Inventory Tools (owner only) ──────────
+          if (isAdmin) ...[
+            _buildSectionLabel('Inventory Tools'),
+            _ProfileMenuTile(
+              icon: Icons.upload_file_rounded,
+              label: 'Bulk import products',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const BulkImportScreen()),
+              ),
+            ),
+            // Receipt scanning needs the camera and on-device text
+            // recognition, so it is hidden on the web build.
+            if (ReceiptOcr.isSupported)
+              _ProfileMenuTile(
+                icon: Icons.document_scanner_outlined,
+                label: 'Scan supplier receipt',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ReceiptScanScreen()),
+                ),
+              ),
+            const SizedBox(height: 24),
+          ],
 
           // ── Support & Settings ────────────────────
           _buildSectionLabel('Support & Settings'),

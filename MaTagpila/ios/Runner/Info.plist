@@ -45,5 +45,10 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<!-- Receipt Scanner: photographing supplier receipts to update prices. -->
+	<key>NSCameraUsageDescription</key>
+	<string>Ma.Tagpila uses the camera to photograph supplier receipts so it can read the prices you paid.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Ma.Tagpila needs access to your photos so you can scan a receipt you already took.</string>
 </dict>
 </plist>

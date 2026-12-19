@@ -46,11 +46,33 @@ const _cashierNavItems = [
 // ─────────────────────────────────────────────
 //  CASHIER SHELL SCREEN
 // ─────────────────────────────────────────────
-class CashierShellScreen extends ConsumerWidget {
+class CashierShellScreen extends ConsumerStatefulWidget {
   const CashierShellScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CashierShellScreen> createState() => _CashierShellScreenState();
+}
+
+class _CashierShellScreenState extends ConsumerState<CashierShellScreen> {
+  // Incremented each time Price Checker is selected; PriceCheckScreen
+  // listens and requests keyboard focus on every increment.
+  final _priceCheckerFocusTrigger = ValueNotifier<int>(0);
+
+  @override
+  void dispose() {
+    _priceCheckerFocusTrigger.dispose();
+    super.dispose();
+  }
+
+  void _onTabTap(int i) {
+    ref.read(_cashierTabProvider.notifier).state = i;
+    if (i == 3) {
+      _priceCheckerFocusTrigger.value++;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final tab = ref.watch(_cashierTabProvider);
 
     // Index 0 → DashboardScreen  (Home icon)
@@ -61,12 +83,11 @@ class CashierShellScreen extends ConsumerWidget {
     //                              is preserved between visits)
     final screens = [
       DashboardScreen(
-        onOpenPriceChecker: () =>
-            ref.read(_cashierTabProvider.notifier).state = 3,
+        onOpenPriceChecker: () => _onTabTap(3),
       ),
       const PosScreen(),
       const ProfileScreen(),
-      const PriceCheckScreen(),
+      PriceCheckScreen(focusTrigger: _priceCheckerFocusTrigger),
     ];
 
     return Scaffold(
@@ -80,7 +101,7 @@ class CashierShellScreen extends ConsumerWidget {
       ),
       bottomNavigationBar: _CashierBottomNav(
         currentTab: tab,
-        onTap: (i) => ref.read(_cashierTabProvider.notifier).state = i,
+        onTap: _onTabTap,
       ),
     );
   }

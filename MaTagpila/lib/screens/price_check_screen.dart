@@ -34,7 +34,11 @@ final _expandedItemIdProvider = StateProvider<String?>((_) => null);
 //  SCREEN
 // ─────────────────────────────────────────────
 class PriceCheckScreen extends ConsumerStatefulWidget {
-  const PriceCheckScreen({super.key});
+  /// Increment this notifier's value from the shell whenever the user
+  /// navigates to this screen. The screen will request keyboard focus
+  /// each time the value changes.
+  final ValueNotifier<int>? focusTrigger;
+  const PriceCheckScreen({super.key, this.focusTrigger});
 
   @override
   ConsumerState<PriceCheckScreen> createState() => _PriceCheckScreenState();
@@ -42,10 +46,36 @@ class PriceCheckScreen extends ConsumerStatefulWidget {
 
 class _PriceCheckScreenState extends ConsumerState<PriceCheckScreen> {
   final _searchController = TextEditingController();
+  final _focusNode = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.focusTrigger?.addListener(_onFocusTrigger);
+  }
+
+  @override
+  void didUpdateWidget(PriceCheckScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusTrigger != widget.focusTrigger) {
+      oldWidget.focusTrigger?.removeListener(_onFocusTrigger);
+      widget.focusTrigger?.addListener(_onFocusTrigger);
+    }
+  }
+
+  void _onFocusTrigger() {
+    // A short delay lets the IndexedStack finish revealing this screen
+    // before the keyboard is requested — without it the OS may ignore the call.
+    Future.delayed(const Duration(milliseconds: 50), () {
+      if (mounted) _focusNode.requestFocus();
+    });
+  }
 
   @override
   void dispose() {
+    widget.focusTrigger?.removeListener(_onFocusTrigger);
     _searchController.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -154,6 +184,7 @@ class _PriceCheckScreenState extends ConsumerState<PriceCheckScreen> {
                 ),
                 child: TextField(
                   controller: _searchController,
+                  focusNode: _focusNode,
                   onChanged: (v) =>
                       ref.read(_searchQueryProvider.notifier).state = v,
                   onSubmitted: (v) async {

@@ -148,11 +148,33 @@ final _tabProvider = StateProvider<int>((_) => 0);
 // ─────────────────────────────────────────────
 //  SHELL SCREEN
 // ─────────────────────────────────────────────
-class ShellScreen extends ConsumerWidget {
+class ShellScreen extends ConsumerStatefulWidget {
   const ShellScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ShellScreen> createState() => _ShellScreenState();
+}
+
+class _ShellScreenState extends ConsumerState<ShellScreen> {
+  // Incremented each time Price Checker is selected; PriceCheckScreen
+  // listens and requests keyboard focus on every increment.
+  final _priceCheckerFocusTrigger = ValueNotifier<int>(0);
+
+  @override
+  void dispose() {
+    _priceCheckerFocusTrigger.dispose();
+    super.dispose();
+  }
+
+  void _switchTab(int index) {
+    ref.read(_tabProvider.notifier).state = index;
+    if (index == _priceCheckerScreenIndex) {
+      _priceCheckerFocusTrigger.value++;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final isAdmin = ref.watch(isStoreAdminProvider);
     final sidebarNavItems = isAdmin ? _ownerNavItems : _cashierNavItems;
     final pillItems = isAdmin ? _ownerPillItems : _cashierPillItems;
@@ -170,8 +192,7 @@ class ShellScreen extends ConsumerWidget {
     final width = MediaQuery.of(context).size.width;
 
     final dashboard = DashboardScreen(
-      onOpenPriceChecker: () =>
-          ref.read(_tabProvider.notifier).state = _priceCheckerScreenIndex,
+      onOpenPriceChecker: () => _switchTab(_priceCheckerScreenIndex),
     );
 
     // Owner:   [Home=0, POS=1, PriceCheck=2, AddItem=3, Profile=4]
@@ -180,21 +201,21 @@ class ShellScreen extends ConsumerWidget {
         ? <Widget>[
             dashboard,
             const PosScreen(),
-            const PriceCheckScreen(),
+            PriceCheckScreen(focusTrigger: _priceCheckerFocusTrigger),
             const AddItemScreen(),
             const ProfileScreen(),
           ]
         : <Widget>[
             dashboard,
             const PosScreen(),
-            const PriceCheckScreen(),
+            PriceCheckScreen(focusTrigger: _priceCheckerFocusTrigger),
             const ProfileScreen(),
           ];
 
     if (width >= _mobileBreakpoint) {
       return _SidebarLayout(
         tab: tab,
-        ref: ref,
+        onTabChanged: _switchTab,
         screens: screens,
         navItems: sidebarNavItems, // sidebar is UNCHANGED
       );
@@ -202,7 +223,7 @@ class ShellScreen extends ConsumerWidget {
 
     return _MobileLayout(
       tab: tab,
-      ref: ref,
+      onTabChanged: _switchTab,
       screens: screens,
       pillItems: pillItems,
       pillToScreen: pillToScreen,
@@ -215,13 +236,13 @@ class ShellScreen extends ConsumerWidget {
 // ─────────────────────────────────────────────
 class _SidebarLayout extends StatelessWidget {
   final int tab;
-  final WidgetRef ref;
+  final ValueChanged<int> onTabChanged;
   final List<Widget> screens;
   final List<_NavItem> navItems;
 
   const _SidebarLayout({
     required this.tab,
-    required this.ref,
+    required this.onTabChanged,
     required this.screens,
     required this.navItems,
   });
@@ -301,8 +322,7 @@ class _SidebarLayout extends StatelessWidget {
                           item: navItems[i],
                           isActive: tab == i,
                           isExpanded: isWide,
-                          onTap: () =>
-                              ref.read(_tabProvider.notifier).state = i,
+                          onTap: () => onTabChanged(i),
                         ),
                       ),
                     ),
@@ -393,14 +413,14 @@ class _SidebarNavItem extends StatelessWidget {
 // ─────────────────────────────────────────────
 class _MobileLayout extends StatelessWidget {
   final int tab;
-  final WidgetRef ref;
+  final ValueChanged<int> onTabChanged;
   final List<Widget> screens;
   final List<_NavItem> pillItems;
   final List<int> pillToScreen;
 
   const _MobileLayout({
     required this.tab,
-    required this.ref,
+    required this.onTabChanged,
     required this.screens,
     required this.pillItems,
     required this.pillToScreen,
@@ -421,8 +441,7 @@ class _MobileLayout extends StatelessWidget {
         pillItems: pillItems,
         pillToScreen: pillToScreen,
         currentScreenTab: tab,
-        onTap: (screenIndex) =>
-            ref.read(_tabProvider.notifier).state = screenIndex,
+        onTap: onTabChanged,
       ),
     );
   }

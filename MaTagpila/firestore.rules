@@ -107,6 +107,22 @@ service cloud.firestore {
       allow update: if signedIn() && effectiveStoreId() == storeId;
     }
 
+    // ── receipt scans (audit trail for scanner-driven price changes) ─────
+    // Owner-only, store-scoped, and append-only: a record of what a scan
+    // changed is worthless if it can be edited after the fact.
+    match /receiptScans/{scanId} {
+      allow read: if signedIn()
+        && isAdmin()
+        && resource.data.storeId == effectiveStoreId();
+
+      allow create: if signedIn()
+        && isAdmin()
+        && request.resource.data.storeId == effectiveStoreId()
+        && request.resource.data.changes is list;
+
+      allow update, delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

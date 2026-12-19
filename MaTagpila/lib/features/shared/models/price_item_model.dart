@@ -7,6 +7,19 @@ class PriceItem extends Equatable {
   final String name;
   final String nameLower;
   final double price;
+
+  /// Last known wholesale cost per unit, in pesos.
+  ///
+  /// Null for products that have never been through a receipt scan or an
+  /// import that supplied a cost — the catalog started life storing only the
+  /// selling price. The repricing rule needs this to know what profit to
+  /// preserve, so a product with no cost gets a baseline on its first scan
+  /// instead of a price change.
+  final double? cost;
+
+  /// When [cost] was last written. Null whenever [cost] is null.
+  final DateTime? costUpdatedAt;
+
   final String unit;
   final String category;
   final String store;
@@ -21,6 +34,8 @@ class PriceItem extends Equatable {
     required this.name,
     required this.nameLower,
     required this.price,
+    this.cost,
+    this.costUpdatedAt,
     required this.unit,
     required this.category,
     required this.store,
@@ -31,6 +46,16 @@ class PriceItem extends Equatable {
     required this.createdAt,
   });
 
+  /// Peso profit earned per unit, when a cost is on record.
+  double? get profit => cost == null ? null : price - cost!;
+
+  /// Profit as a percentage of cost, when a cost is on record.
+  double? get marginPercent {
+    final c = cost;
+    if (c == null || c <= 0) return null;
+    return ((price - c) / c) * 100;
+  }
+
   factory PriceItem.fromMap(String id, Map<String, dynamic> data) {
     DateTime toDate(dynamic v) {
       if (v is Timestamp) return v.toDate();
@@ -38,11 +63,19 @@ class PriceItem extends Equatable {
       return DateTime.now();
     }
 
+    DateTime? toDateOrNull(dynamic v) {
+      if (v is Timestamp) return v.toDate();
+      if (v is String) return DateTime.tryParse(v);
+      return null;
+    }
+
     return PriceItem(
       id: id,
       name: (data['name'] ?? '') as String,
       nameLower: (data['nameLower'] ?? '') as String,
       price: (data['price'] as num?)?.toDouble() ?? 0,
+      cost: (data['cost'] as num?)?.toDouble(),
+      costUpdatedAt: toDateOrNull(data['costUpdatedAt']),
       unit: (data['unit'] ?? 'pc') as String,
       category: (data['category'] ?? 'General') as String,
       store: (data['store'] ?? '') as String,
@@ -60,5 +93,5 @@ class PriceItem extends Equatable {
 
   @override
   List<Object?> get props =>
-      [id, name, price, unit, category, store, addedBy, updatedAt];
+      [id, name, price, cost, unit, category, store, addedBy, updatedAt];
 }
