@@ -57,20 +57,40 @@ class ProductImportService {
   /// deliberately not used here: a spreadsheet is typed deliberately, and a
   /// near-miss silently overwriting the wrong product's price would be worse
   /// than creating a duplicate the owner can see and delete.
+  ///
+  /// [looseNames] is for lists typed by hand in a Notes app, where
+  /// "coke 1.5 L" means the catalog's "Coke 1.5L". When an exact match fails,
+  /// it falls back to [looseNameKey], which ignores case, spacing and
+  /// punctuation, and says which product it matched so the owner can check.
+  /// A loose key shared by two catalog products matches neither.
   static List<ImportRow> reconcile({
     required List<ImportRow> rows,
     required List<PriceItem> catalog,
+    bool looseNames = false,
   }) {
     final byName = <String, PriceItem>{};
+    final byLooseName = <String, PriceItem?>{};
     for (final item in catalog) {
       final key = item.name.trim().toLowerCase();
       if (key.isNotEmpty) byName.putIfAbsent(key, () => item);
+      if (looseNames) {
+        final loose = looseNameKey(item.name);
+        if (loose.isEmpty) continue;
+        // null marks an ambiguous key: two products would both match.
+        byLooseName[loose] =
+            byLooseName.containsKey(loose) ? null : item;
+      }
     }
 
     return rows.map((row) {
       if (row.status == ImportStatus.error) return row;
 
-      final existing = byName[row.name.trim().toLowerCase()];
+      var existing = byName[row.name.trim().toLowerCase()];
+      var matchNote = '';
+      if (existing == null && looseNames) {
+        existing = byLooseName[looseNameKey(row.name)];
+        if (existing != null) matchNote = 'Matches "${existing.name}" · ';
+      }
       if (existing == null) {
         return row.copyWith(
           status: ImportStatus.newProduct,
@@ -92,7 +112,7 @@ class ProductImportService {
       if (!priceChanged && !costChanged && !unitChanged && !categoryChanged) {
         return row.copyWith(
           status: ImportStatus.unchanged,
-          message: 'Already up to date',
+          message: '${matchNote}Already up to date',
           matchedId: existing.id,
           currentPrice: existing.price,
           currentCost: existing.cost,
@@ -118,7 +138,7 @@ class ProductImportService {
 
       return row.copyWith(
         status: ImportStatus.update,
-        message: parts.join(' · '),
+        message: '$matchNote${parts.join(' · ')}',
         matchedId: existing.id,
         currentPrice: existing.price,
         currentCost: existing.cost,

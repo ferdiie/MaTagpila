@@ -109,6 +109,15 @@ class ProfileScreen extends ConsumerWidget {
                 MaterialPageRoute(builder: (_) => const BulkImportScreen()),
               ),
             ),
+            _ProfileMenuTile(
+              icon: Icons.sticky_note_2_outlined,
+              label: 'Import from Notes',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const BulkImportScreen(startWithPaste: true),
+                ),
+              ),
+            ),
             // Receipt scanning needs the camera and on-device text
             // recognition, so it is hidden on the web build.
             if (ReceiptOcr.isSupported)

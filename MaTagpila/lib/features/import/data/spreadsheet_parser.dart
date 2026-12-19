@@ -46,6 +46,13 @@ class SpreadsheetParser {
     'pc', 'kg', 'g', 'L', 'mL', 'pack', 'bottle', 'box', 'sachet',
   ];
 
+  /// The category list in add_item_screen.dart.
+  static const List<String> knownCategories = [
+    'Food Grocery', 'Frozen Goods', 'Canned Goods', 'Powdered Sachets',
+    'Snacks', 'Alcoholic Drinks', 'Beverages', 'School Supplies',
+    'Household & Personal Care', 'Condiments', 'Cigarettes', 'Others',
+  ];
+
   static const String defaultUnit = 'pc';
   static const String defaultCategory = 'Others';
 
@@ -353,15 +360,10 @@ class SpreadsheetParser {
   static String _normaliseCategory(String raw) {
     if (raw.trim().isEmpty) return defaultCategory;
     final v = raw.trim().toLowerCase();
-    const categories = [
-      'Food Grocery', 'Frozen Goods', 'Canned Goods', 'Powdered Sachets',
-      'Snacks', 'Alcoholic Drinks', 'Beverages', 'School Supplies',
-      'Household & Personal Care', 'Condiments', 'Cigarettes', 'Others',
-    ];
-    for (final c in categories) {
+    for (final c in knownCategories) {
       if (c.toLowerCase() == v) return c;
     }
-    for (final c in categories) {
+    for (final c in knownCategories) {
       if (c.toLowerCase().contains(v) || v.contains(c.toLowerCase())) return c;
     }
     return defaultCategory;

@@ -102,6 +102,34 @@ class ImportRow extends Equatable {
        matchedId, selected];
 }
 
+final RegExp _letterAboveAscii = RegExp(r'\p{L}', unicode: true);
+
+/// A product name with case, spacing and punctuation removed, so that
+/// "Coke 1.5L", "coke 1.5 L" and "COKE-1.5L" all compare equal.
+///
+/// A decimal point between two digits is kept: "1.5L" and "15L" are
+/// different products and must not collide.
+String looseNameKey(String name) {
+  final s = name.toLowerCase();
+  final out = StringBuffer();
+  bool isDigit(int i) =>
+      i >= 0 && i < s.length && s.codeUnitAt(i) >= 48 && s.codeUnitAt(i) <= 57;
+  for (var i = 0; i < s.length; i++) {
+    final c = s.codeUnitAt(i);
+    // Above ASCII, keep letters such as "ñ" but drop spaces and symbols
+    // (non-breaking spaces, "₱", dashes, bullets) that Notes apps paste.
+    final alnum = (c >= 48 && c <= 57) ||
+        (c >= 97 && c <= 122) ||
+        (c > 127 && _letterAboveAscii.hasMatch(String.fromCharCode(c)));
+    if (alnum) {
+      out.writeCharCode(c);
+    } else if ((c == 46 || c == 44) && isDigit(i - 1) && isDigit(i + 1)) {
+      out.write('.');
+    }
+  }
+  return out.toString();
+}
+
 /// The result of parsing a whole file, before reconciliation.
 class ParsedSheet extends Equatable {
   final List<ImportRow> rows;

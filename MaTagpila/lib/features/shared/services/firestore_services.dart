@@ -26,6 +26,10 @@ Stream<User?> authStateChanges(Ref ref) {
 }
 
 /// Firestore `users/{uid}` for the signed-in account (role, storeId, storeName).
+///
+/// Only server-confirmed snapshots are emitted. Right after sign-up the app
+/// writes this document locally first; the security rules read the committed
+/// copy, so acting on the local one would send queries the rules reject.
 @riverpod
 Stream<Map<String, dynamic>?> currentUserProfileData(Ref ref) {
   final auth = ref.watch(firebaseAuthProvider);
@@ -34,12 +38,18 @@ Stream<Map<String, dynamic>?> currentUserProfileData(Ref ref) {
     return FirebaseFirestore.instance
         .collection('users')
         .doc(u.uid)
-        .snapshots()
+        .snapshots(includeMetadataChanges: true)
+        .where((s) => !s.metadata.hasPendingWrites)
         .map((s) => s.data());
   });
 }
 
 /// Owner uid this session operates under (admin: own uid; cashier: owner uid).
+///
+/// Empty until the `users/{uid}` profile exists on the server. Every rule
+/// check depends on that document, so store-scoped queries started earlier
+/// (e.g. in the moment after sign-up) would fail with permission-denied and
+/// never retry. Callers already treat an empty id as "not ready yet".
 @riverpod
 String effectiveStoreId(Ref ref) {
   final u = ref.watch(firebaseAuthProvider).currentUser;
@@ -47,11 +57,12 @@ String effectiveStoreId(Ref ref) {
   final async = ref.watch(currentUserProfileDataProvider);
   return async.maybeWhen(
     data: (d) {
-      final sid = d?['storeId'] as String?;
+      if (d == null) return '';
+      final sid = d['storeId'] as String?;
       if (sid != null && sid.isNotEmpty) return sid;
       return u.uid;
     },
-    orElse: () => u.uid,
+    orElse: () => '',
   );
 }
 
