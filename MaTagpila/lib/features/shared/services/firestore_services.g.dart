@@ -58,9 +58,13 @@ final authStateChangesProvider = AutoDisposeStreamProvider<User?>.internal(
 // ignore: unused_element
 typedef AuthStateChangesRef = AutoDisposeStreamProviderRef<User?>;
 String _$currentUserProfileDataHash() =>
-    r'e32702509bdaecc3a8b7d7ff447357501686139c';
+    r'0a4d703ff67896f92de5019675c0b238ca06c21a';
 
 /// Firestore `users/{uid}` for the signed-in account (role, storeId, storeName).
+///
+/// Only server-confirmed snapshots are emitted. Right after sign-up the app
+/// writes this document locally first; the security rules read the committed
+/// copy, so acting on the local one would send queries the rules reject.
 ///
 /// Copied from [currentUserProfileData].
 @ProviderFor(currentUserProfileData)
@@ -79,9 +83,14 @@ final currentUserProfileDataProvider =
 // ignore: unused_element
 typedef CurrentUserProfileDataRef
     = AutoDisposeStreamProviderRef<Map<String, dynamic>?>;
-String _$effectiveStoreIdHash() => r'bd37c7dffb05a5687ce90a4da820646d6aecd2fc';
+String _$effectiveStoreIdHash() => r'e8762c70f6031212a3b87c3faeada28936f2e323';
 
 /// Owner uid this session operates under (admin: own uid; cashier: owner uid).
+///
+/// Empty until the `users/{uid}` profile exists on the server. Every rule
+/// check depends on that document, so store-scoped queries started earlier
+/// (e.g. in the moment after sign-up) would fail with permission-denied and
+/// never retry. Callers already treat an empty id as "not ready yet".
 ///
 /// Copied from [effectiveStoreId].
 @ProviderFor(effectiveStoreId)
