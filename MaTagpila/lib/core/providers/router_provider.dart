@@ -37,20 +37,6 @@ final _authRefreshProvider = Provider<_AuthRefresh>((ref) {
   return n;
 });
 
-// ─────────────────────────────────────────────
-//  ROLE PROVIDER
-//  Reads Firestore once per session to get role.
-//  Returns null while loading (router waits).
-// ─────────────────────────────────────────────
-final _userRoleProvider = FutureProvider<String?>((ref) async {
-  final user = FirebaseAuth.instance.currentUser;
-  if (user == null) return null;
-
-  final doc =
-      await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
-
-  return doc.data()?['role'] as String?;
-});
 
 // ─────────────────────────────────────────────
 //  ROUTER
